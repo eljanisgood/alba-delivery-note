@@ -98,8 +98,8 @@
       <div class="fields">
         <div class="field"><label for="date">Job Creation Date</label><input id="date" type="date"></div>
         <div class="field"><label for="job">Job number</label><input id="job" type="text" inputmode="numeric" placeholder="e.g. 30055"></div>
-        <div class="field"><label for="area">ALBA area</label><select id="area"><option value="R3">ALBA R3</option><option value="R4">ALBA R4</option></select></div>
-        <div class="field"><label>PO number</label><div id="po" class="po-display">45330260</div></div>
+        <div class="field"><label for="area">ALBA area</label><select id="area"><option value="R3">ALBA R3</option><option value="R4">ALBA R4</option><option value="Other">Other / Manual</option></select></div>
+        <div class="field"><label for="po">PO number (editable)</label><input id="po" type="text" value="45330260" class="po-display" placeholder="Enter PO number"></div>
       </div>
       <div class="items-head"><h2>Delivery contents</h2></div>
       <div id="items"></div>
@@ -142,7 +142,7 @@
         const meta=document.createElement('div');meta.className='meta';
         const d=document.createElement('div');d.innerHTML='<strong>Date:</strong> '+(dateDisplay(document.getElementById('date').value)||'—');
         const j=document.createElement('div');j.innerHTML='<strong>Job No:</strong> '+(document.getElementById('job').value.trim()||'—');
-        const p=document.createElement('div');p.innerHTML='<strong>PO Number:</strong> '+poByArea[document.getElementById('area').value];meta.append(d,j,p);content.append(meta);
+        const p=document.createElement('div');p.innerHTML='<strong>PO Number:</strong> ';p.append(document.createTextNode(document.getElementById('po').value.trim()||'—'));meta.append(d,j,p);content.append(meta);
         const table=document.createElement('table');table.className='preview-table';
         const thead=document.createElement('thead');thead.innerHTML='<tr><th>SR NO.</th><th>DESCRIPTION</th><th>QUANTITY</th></tr>';table.append(thead);
         const tbody=document.createElement('tbody');rows.forEach((r,i)=>{const tr=document.createElement('tr');[String(r.index),r.description||' ',r.quantity||' '].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});tbody.append(tr)});table.append(tbody);content.append(table);
@@ -152,7 +152,6 @@
         content.append(signatures());page.append(content);return page;
       }
       function render(){
-        document.getElementById('po').textContent=poByArea[document.getElementById('area').value];
         const job=pdfJobPart();document.title='DN'+job;document.getElementById('filenamePreview').textContent=`PDF filename: DN${job}.pdf`;
         const rows=[...itemsEl.querySelectorAll('.item-entry')].map(el=>({description:el.querySelector('textarea').value.trim(),quantity:el.querySelector('input').value.trim()})).filter(r=>r.description||r.quantity).map((r,i)=>({...r,index:i+1}));
         const preview=document.getElementById('preview');preview.replaceChildren();
@@ -188,12 +187,12 @@
       function refreshThumbs(){const thumbs=document.getElementById('thumbs');thumbs.replaceChildren();photos.forEach((p,i)=>{const box=document.createElement('div');box.className='thumb';const im=document.createElement('img');im.src=p.url;im.alt=p.name;const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Remove photo';del.setAttribute('aria-label','Remove '+p.name);del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);refreshThumbs();render()};box.append(im,del);thumbs.append(box)})}
       function addFiles(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>photos.push({name:f.name,url:URL.createObjectURL(f)}));refreshThumbs();render()}
       document.getElementById('addItem').onclick=()=>{addItem();render()};
-      document.getElementById('area').onchange=render;
-      ['date','job'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+      document.getElementById('area').onchange=()=>{document.getElementById('po').value=poByArea[document.getElementById('area').value]||'';render()};
+      ['date','job','po'].forEach(id=>document.getElementById(id).addEventListener('input',render));
       photosEl.addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
       const drop=document.querySelector('.drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.background='#eef5fb'});drop.addEventListener('dragleave',()=>drop.style.background='');drop.addEventListener('drop',e=>{e.preventDefault();drop.style.background='';addFiles(e.dataTransfer.files)});
       document.getElementById('print').onclick=downloadPdf;
-      document.getElementById('reset').onclick=()=>{document.getElementById('date').value=isoToday();document.getElementById('job').value='';document.getElementById('area').value='R3';itemsEl.replaceChildren();addItem();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];refreshThumbs();render()};
+      document.getElementById('reset').onclick=()=>{document.getElementById('date').value=isoToday();document.getElementById('job').value='';document.getElementById('area').value='R3';document.getElementById('po').value=poByArea.R3;itemsEl.replaceChildren();addItem();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];refreshThumbs();render()};
       window.addEventListener('resize',fitPreview);
       addItem();render();
     })();
