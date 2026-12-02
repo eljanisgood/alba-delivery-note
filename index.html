@@ -45,7 +45,7 @@
     .preview-label{font-size:12px;color:#68727d;margin:0 0 12px}
     .preview{display:flex;align-items:flex-start;justify-content:center;gap:20px;flex-wrap:wrap;min-width:max-content}
     .sheet{position:relative;width:210mm;height:297mm;background:var(--letterhead) center/100% 100% no-repeat;box-shadow:0 2px 14px #18223024;overflow:hidden;color:#101010;font-family:"Times New Roman",Times,serif}
-    .sheet-content{position:absolute;left:12mm;right:12mm;top:46mm;bottom:33mm;display:flex;flex-direction:column}
+    .sheet-content{position:absolute;left:12mm;right:12mm;top:46mm;bottom:62mm;display:flex;flex-direction:column;transform-origin:top center}
     .doc-title{text-align:center;font-size:14pt;font-weight:700;margin:0 0 5mm}
     .meta{font-size:14pt;display:grid;grid-template-columns:1fr 1fr;gap:4mm 5mm;margin:0 1mm 4mm}
     .meta div:nth-child(2){text-align:right}
@@ -63,7 +63,7 @@
     .photo-cell{min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
     .photo-cell img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
     .empty-photo{font-family:Arial,sans-serif;color:#7b838a;text-align:center;font-size:11px;border:1px dashed #c8cdd2;padding:14px;width:100%}
-    .signature{display:grid;grid-template-columns:1fr 1fr;gap:15mm;margin-top:auto;padding-top:5mm;font-size:12pt;flex:0 0 auto}
+    .signature{position:absolute;left:12mm;right:12mm;bottom:33mm;display:grid;grid-template-columns:1fr 1fr;gap:15mm;padding-top:5mm;font-size:12pt}
     .has-photos .photo-grid{margin-top:6mm;margin-bottom:3mm}
     .has-photos .signature{margin-top:0}
     .signer{display:flex;flex-direction:column;min-height:24mm}
@@ -149,7 +149,7 @@
         if(photos.length){
           const grid=document.createElement('div');grid.className='photo-grid';const columns=Math.min(5,photos.length),photoRows=Math.ceil(photos.length/columns);const photoBase=photos.length===1?120:photos.length===2?76:photos.length<=4?60:photos.length<=6?50:42;const photoArea=Math.max(18,photoBase-Math.max(0,rows.length-6)*1.5);grid.style.setProperty('--photo-columns',columns);grid.style.setProperty('--photo-rows',photoRows);grid.style.setProperty('--photo-area',photoArea+'mm');
           photos.forEach(photo=>{const cell=document.createElement('div');cell.className='photo-cell';const img=document.createElement('img');img.src=photo.url;img.alt=photo.name||'Delivery photograph';cell.append(img);grid.append(cell)});content.append(grid)}
-        content.append(signatures());page.append(content);return page;
+        page.append(content,signatures());return page;
       }
       function render(){
         const job=pdfJobPart();document.title='DN'+job;document.getElementById('filenamePreview').textContent=`PDF filename: DN${job}.pdf`;
@@ -159,7 +159,7 @@
         const page=makePage(allRows);preview.append(page);
         fitPreview();
         const content=page.querySelector('.sheet-content');const photoGrid=page.querySelector('.photo-grid');
-        if(photoGrid){const pxPerMm=96/25.4;const tableBottom=page.querySelector('.preview-table').getBoundingClientRect().bottom-content.getBoundingClientRect().top;const signatureHeight=page.querySelector('.signature').getBoundingClientRect().height;const preferred=parseFloat(photoGrid.style.getPropertyValue('--photo-area'));const available=(content.clientHeight-tableBottom-signatureHeight-9*pxPerMm)/pxPerMm;photoGrid.style.setProperty('--photo-area',Math.max(18,Math.min(preferred,available))+'mm')}
+        if(photoGrid){const pxPerMm=96/25.4;const tableBottom=page.querySelector('.preview-table').getBoundingClientRect().bottom-content.getBoundingClientRect().top;const preferred=parseFloat(photoGrid.style.getPropertyValue('--photo-area'));const available=(content.clientHeight-tableBottom-9*pxPerMm)/pxPerMm;photoGrid.style.setProperty('--photo-area',Math.max(18,Math.min(preferred,available))+'mm')}
         const fitScale=Math.min(1,content.clientHeight/Math.max(content.clientHeight,content.scrollHeight));if(fitScale<1)content.style.transform=`scaleY(${fitScale})`;
         document.querySelector('.app').style.setProperty('--sheet-count',1);
         document.getElementById('previewLabel').textContent='Print preview · A4 portrait · 1 page';
