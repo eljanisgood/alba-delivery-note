@@ -69,6 +69,7 @@
     .signer{display:flex;flex-direction:column;min-height:24mm}
     .sign-label{text-align:center;font-weight:700}
     .sign-line{flex:0 0 16mm;border-bottom:1px solid #111;margin-top:auto}
+    .sign-name{text-align:center;font-size:11pt;line-height:5mm;margin-top:10mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .sheet.compact .preview-table{font-size:11pt}
     .sheet.compact .preview-table th,.sheet.compact .preview-table td{padding:1.4mm 1.5mm}
     .sheet.dense .preview-table{font-size:9.5pt}
@@ -101,6 +102,10 @@
         <div class="field"><label for="area">ALBA area</label><select id="area"><option value="R3">ALBA R3</option><option value="R4">ALBA R4</option><option value="Other">Other / Manual</option></select></div>
         <div class="field"><label for="po">PO number (editable)</label><input id="po" type="text" value="45330260" class="po-display" placeholder="Enter PO number"></div>
       </div>
+      <div class="fields">
+        <div class="field"><label for="preparedName">Prepared by (name)</label><input id="preparedName" type="text" autocomplete="name" placeholder="Enter preparer's name"></div>
+        <div class="field"><label for="receivedName">Received by (name)</label><input id="receivedName" type="text" placeholder="Enter receiver's name"></div>
+      </div>
       <div class="items-head"><h2>Delivery contents</h2></div>
       <div id="items"></div>
       <button type="button" class="secondary add" id="addItem">+ Add item</button>
@@ -132,7 +137,7 @@
       }
       function dateDisplay(value){if(!value)return '';const d=new Date(value+'T12:00:00');return new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(d).replace(/ /g,'-')}
       function signatures(){const sig=document.createElement('div');sig.className='signature';
-        [['Receiver Name & Signature','receiver'],['Prepared By & Signature','prepared']].forEach(([label,id])=>{const signer=document.createElement('div');signer.className='signer';const title=document.createElement('div');title.className='sign-label';title.textContent=label;const line=document.createElement('div');line.className='sign-line';line.setAttribute('aria-label',id+' handwriting space');signer.append(title,line);sig.append(signer)});return sig}
+        [['Receiver Name & Signature','receivedName'],['Prepared By & Signature','preparedName']].forEach(([label,id])=>{const signer=document.createElement('div');signer.className='signer';const title=document.createElement('div');title.className='sign-label';title.textContent=label;const line=document.createElement('div');line.className='sign-line';line.setAttribute('aria-label',id+' signature space');const name=document.createElement('div');name.className='sign-name';name.textContent=document.getElementById(id).value.trim();signer.append(title,line);line.append(name);sig.append(signer)});return sig}
       function makePage(rows){
         const page=document.createElement('article');page.className='sheet';page.style.setProperty('--letterhead',`url("${letterhead}")`);
         if(photos.length)page.classList.add('has-photos');
@@ -181,18 +186,18 @@
           page.querySelectorAll('.meta>div').forEach(el=>{const strong=el.querySelector('strong');const value=el.textContent.trim();const label=strong?strong.textContent:'';const style=getComputedStyle(el);const r=el.getBoundingClientRect(),left=(r.left-rect.left)/zoom,width=r.width/zoom,top=(r.top-rect.top)/zoom,height=r.height/zoom;ctx.save();ctx.fillStyle='#111';ctx.textBaseline='top';const size=parseFloat(style.fontSize)||14;ctx.font=`700 ${size*sx}px "Times New Roman", Times, serif`;const prefix=label,suffix=value.slice(prefix.length);const boldWidth=ctx.measureText(prefix).width;ctx.font=`${size*sx}px "Times New Roman", Times, serif`;const valueWidth=ctx.measureText(suffix).width;const start=style.textAlign==='right'?left+width-(boldWidth+valueWidth)/sx:left;const y=(top+(height-size)/2)*sy;ctx.font=`700 ${size*sx}px "Times New Roman", Times, serif`;ctx.textAlign='left';ctx.fillText(prefix,start*sx,y);ctx.font=`${size*sx}px "Times New Roman", Times, serif`;ctx.fillText(suffix,start*sx+boldWidth,y);ctx.restore()});
           const table=page.querySelector('.preview-table');table.querySelectorAll('th,td').forEach(cell=>{const r=cell.getBoundingClientRect();const x=(r.left-rect.left)/zoom,y=(r.top-rect.top)/zoom,w=r.width/zoom,h=r.height/zoom;ctx.save();ctx.strokeStyle='#111';ctx.lineWidth=(0.25/25.4*96)*sx;ctx.strokeRect(x*sx,y*sy,w*sx,h*sy);ctx.restore();drawPdfText(ctx,cell.textContent.trim(),cell,rect,{bold:cell.tagName==='TH'})});
           for(const img of page.querySelectorAll('.photo-cell img')){const r=img.getBoundingClientRect();const image=await waitForImage(img.src),rw=r.width/zoom,rh=r.height/zoom,fit=Math.min(rw/image.naturalWidth,rh/image.naturalHeight);const w=image.naturalWidth*fit,h=image.naturalHeight*fit;ctx.drawImage(image,(((r.left-rect.left)/zoom)+(rw-w)/2)*sx,(((r.top-rect.top)/zoom)+(rh-h)/2)*sy,w*sx,h*sy)}
-          page.querySelectorAll('.sign-label').forEach(el=>drawPdfText(ctx,el.textContent,el,rect,{bold:true,align:'center'}));page.querySelectorAll('.sign-line').forEach(el=>{const r=el.getBoundingClientRect();const x=(r.left-rect.left)/zoom,y=(r.bottom-rect.top)/zoom,w=r.width/zoom;ctx.save();ctx.strokeStyle='#111';ctx.lineWidth=(0.25/25.4*96)*sx;ctx.beginPath();ctx.moveTo(x*sx,y*sy);ctx.lineTo((x+w)*sx,y*sy);ctx.stroke();ctx.restore()});
+          page.querySelectorAll('.sign-label').forEach(el=>drawPdfText(ctx,el.textContent,el,rect,{bold:true,align:'center'}));page.querySelectorAll('.sign-name').forEach(el=>drawPdfText(ctx,el.textContent,el,rect,{align:'center'}));page.querySelectorAll('.sign-line').forEach(el=>{const r=el.getBoundingClientRect();const x=(r.left-rect.left)/zoom,y=(r.bottom-rect.top)/zoom,w=r.width/zoom;ctx.save();ctx.strokeStyle='#111';ctx.lineWidth=(0.25/25.4*96)*sx;ctx.beginPath();ctx.moveTo(x*sx,y*sy);ctx.lineTo((x+w)*sx,y*sy);ctx.stroke();ctx.restore()});
           const jpegBlob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not render the PDF page')), 'image/jpeg',.94));const jpeg=new Uint8Array(await jpegBlob.arrayBuffer());const pdf=makeImagePdf(jpeg,canvas.width,canvas.height);const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));const link=document.createElement('a');link.href=url;link.download=`DN${job}.pdf`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
         }catch(error){alert('The PDF could not be created. Please try again.');console.error(error)}finally{button.disabled=false;button.textContent=oldLabel}}
       function refreshThumbs(){const thumbs=document.getElementById('thumbs');thumbs.replaceChildren();photos.forEach((p,i)=>{const box=document.createElement('div');box.className='thumb';const im=document.createElement('img');im.src=p.url;im.alt=p.name;const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Remove photo';del.setAttribute('aria-label','Remove '+p.name);del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);refreshThumbs();render()};box.append(im,del);thumbs.append(box)})}
       function addFiles(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>photos.push({name:f.name,url:URL.createObjectURL(f)}));refreshThumbs();render()}
       document.getElementById('addItem').onclick=()=>{addItem();render()};
       document.getElementById('area').onchange=()=>{document.getElementById('po').value=poByArea[document.getElementById('area').value]||'';render()};
-      ['date','job','po'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+      ['date','job','po','preparedName','receivedName'].forEach(id=>document.getElementById(id).addEventListener('input',render));
       photosEl.addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
       const drop=document.querySelector('.drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.background='#eef5fb'});drop.addEventListener('dragleave',()=>drop.style.background='');drop.addEventListener('drop',e=>{e.preventDefault();drop.style.background='';addFiles(e.dataTransfer.files)});
       document.getElementById('print').onclick=downloadPdf;
-      document.getElementById('reset').onclick=()=>{document.getElementById('date').value=isoToday();document.getElementById('job').value='';document.getElementById('area').value='R3';document.getElementById('po').value=poByArea.R3;itemsEl.replaceChildren();addItem();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];refreshThumbs();render()};
+      document.getElementById('reset').onclick=()=>{document.getElementById('date').value=isoToday();document.getElementById('preparedName').value='';document.getElementById('receivedName').value='';document.getElementById('job').value='';document.getElementById('area').value='R3';document.getElementById('po').value=poByArea.R3;itemsEl.replaceChildren();addItem();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];refreshThumbs();render()};
       window.addEventListener('resize',fitPreview);
       addItem();render();
     })();
