@@ -69,7 +69,7 @@
     .signer{display:flex;flex-direction:column;min-height:24mm}
     .sign-label{text-align:center;font-weight:700}
     .sign-line{flex:0 0 16mm;border-bottom:1px solid #111;margin-top:auto}
-    .sign-name{text-align:center;font-size:11pt;min-height:5mm;margin-top:2mm;overflow-wrap:anywhere}
+    .sign-name{text-align:center;font-size:11pt;line-height:5mm;margin-top:10mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .sheet.compact .preview-table{font-size:11pt}
     .sheet.compact .preview-table th,.sheet.compact .preview-table td{padding:1.4mm 1.5mm}
     .sheet.dense .preview-table{font-size:9.5pt}
@@ -137,7 +137,7 @@
       }
       function dateDisplay(value){if(!value)return '';const d=new Date(value+'T12:00:00');return new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(d).replace(/ /g,'-')}
       function signatures(){const sig=document.createElement('div');sig.className='signature';
-        [['Receiver Name & Signature','receivedName'],['Prepared By & Signature','preparedName']].forEach(([label,id])=>{const signer=document.createElement('div');signer.className='signer';const title=document.createElement('div');title.className='sign-label';title.textContent=label;const line=document.createElement('div');line.className='sign-line';line.setAttribute('aria-label',id+' signature space');const name=document.createElement('div');name.className='sign-name';name.textContent=document.getElementById(id).value.trim();signer.append(title,line,name);sig.append(signer)});return sig}
+        [['Receiver Name & Signature','receivedName'],['Prepared By & Signature','preparedName']].forEach(([label,id])=>{const signer=document.createElement('div');signer.className='signer';const title=document.createElement('div');title.className='sign-label';title.textContent=label;const line=document.createElement('div');line.className='sign-line';line.setAttribute('aria-label',id+' signature space');const name=document.createElement('div');name.className='sign-name';name.textContent=document.getElementById(id).value.trim();signer.append(title,line);line.append(name);sig.append(signer)});return sig}
       function makePage(rows){
         const page=document.createElement('article');page.className='sheet';page.style.setProperty('--letterhead',`url("${letterhead}")`);
         if(photos.length)page.classList.add('has-photos');
